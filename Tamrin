@@ -1,0 +1,61 @@
+تحلیل داده و بهینه سازی
+1- پیدا کردن رکوردهای تکراری (Duplicate rows)
+SELECT email, COUNT(*)
+FROM users
+GROUP BY email
+HAVING COUNT(*) > 1;
+2- حذف رکورد تکراری با حفظ جدیدترین
+DELETE FROM users u1
+USING users u2
+WHERE u1.email = u2.email
+  AND u1.created_at < u2.created_at;
+3- محاسبه رشد درصدی نسبت به رکورد قبلی
+SELECT date,
+       value,
+       ROUND(
+         (value - LAG(value) OVER (ORDER BY date)) 
+         * 100.0 / LAG(value) OVER (ORDER BY date),
+         2
+       ) AS growth_percent
+FROM stats;
+
+4- تشخیص Gap (پرش زمانی یا عددی)
+SELECT id,
+       id - LAG(id) OVER (ORDER BY id) AS gap
+FROM orders
+WHERE id - LAG(id) OVER (ORDER BY id) > 1;
+5- محاسبه مجموع تجمعی (Running Total)
+SELECT date,
+       amount,
+       SUM(amount) OVER (ORDER BY date) AS running_total
+FROM payments;
+6- گرفتن آخرین رکورد هر گروه (Latest per group)
+SELECT DISTINCT ON (user_id)
+       user_id, created_at, status
+FROM logins
+ORDER BY user_id, created_at DESC;
+
+7- تبدیل ستون‌ها به ردیف (UNPIVOT دستی)
+SELECT id, 'phone' AS type, phone AS value FROM users
+UNION ALL
+SELECT id, 'email', email FROM users;
+8- تشخیص رکوردهای Outlier (داده‌های غیرعادی)
+SELECT *
+FROM sales
+WHERE amount > (
+    SELECT AVG(amount) + 3 * STDDEV(amount)
+    FROM sales
+);
+9- شمارش شرطی (Conditional Aggregation)
+SELECT
+  COUNT(*) FILTER (WHERE status = 'success') AS success_count,
+  COUNT(*) FILTER (WHERE status = 'failed')  AS failed_count
+FROM transactions;
+
+10- ساخت View تحلیلی آماده گزارش
+CREATE VIEW daily_sales AS
+SELECT DATE(created_at) AS day,
+       COUNT(*) AS total_orders,
+       SUM(amount) AS total_amount
+FROM orders
+GROUP BY DATE(created_at);
